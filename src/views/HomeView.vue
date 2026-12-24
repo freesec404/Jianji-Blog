@@ -133,7 +133,7 @@ function clearFilters() {
         </div>
 
         <div v-if="pageArticles.length" class="article-list">
-          <ArticleCard v-for="item in pageArticles" :key="item.id" :article="item" />
+          <ArticleCard v-for="item in pageArticles" :key="item.id" :article="item" :keyword="keyword.trim()" />
         </div>
         <div v-else class="panel empty-box">
           <el-empty description="没有找到相关文章，换个关键词试试吧">

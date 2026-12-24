@@ -1,5 +1,7 @@
 /** 通用格式化工具：日期、相对时间、头像渐变、数值缩写 */
 
+import { escapeHtml } from './markdown'
+
 export function formatDate(value) {
   if (!value) return ''
   const d = new Date(value)
@@ -74,4 +76,25 @@ export function isEmail(value) {
 
 export function uid(prefix = '') {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
+}
+
+export function escapeRegExp(value = '') {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 转义文本并把命中的关键词包上 <mark>，用于搜索关键词高亮（内容先转义，可安全 v-html） */
+export function highlightKeyword(text, keyword) {
+  const source = String(text ?? '')
+  const key = String(keyword || '').trim()
+  if (!key) return escapeHtml(source)
+  const pattern = new RegExp(escapeRegExp(key), 'gi')
+  let html = ''
+  let lastIndex = 0
+  for (const match of source.matchAll(pattern)) {
+    html += escapeHtml(source.slice(lastIndex, match.index))
+    html += `<mark>${escapeHtml(match[0])}</mark>`
+    lastIndex = match.index + match[0].length
+  }
+  html += escapeHtml(source.slice(lastIndex))
+  return html
 }

@@ -6,6 +6,7 @@ const ARTICLES_KEY = 'blog-articles'
 const COMMENTS_KEY = 'blog-comments'
 const FAVORITES_KEY = 'blog-favorites'
 const VIEWED_KEY = 'blog-viewed-ids'
+const HISTORY_KEY = 'blog-view-history'
 
 const initialArticles = [
   {
@@ -279,10 +280,17 @@ function loadFavorites() {
   return result
 }
 
+function loadViewHistory() {
+  const saved = safeParse(HISTORY_KEY, [])
+  if (!Array.isArray(saved)) return []
+  return [...new Set(saved.map(String))].slice(0, 8)
+}
+
 export const useBlogStore = defineStore('blog', () => {
   const articles = ref(loadArticles())
   const comments = ref(loadComments())
   const favorites = ref(loadFavorites())
+  const viewHistory = ref(loadViewHistory())
 
   const readViewed = () => {
     try {
@@ -304,6 +312,9 @@ export const useBlogStore = defineStore('blog', () => {
   }
   function persistFavorites() {
     try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites.value)) } catch { /* 忽略 */ }
+  }
+  function persistHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(viewHistory.value)) } catch { /* 忽略 */ }
   }
 
   const publishedArticles = computed(() => articles.value.filter(item => item.status !== 'draft'))
@@ -332,6 +343,13 @@ export const useBlogStore = defineStore('blog', () => {
     [...publishedArticles.value]
       .sort((a, b) => b.views - a.views || b.likes - a.likes)
       .slice(0, 5)
+  )
+
+  const recentlyViewed = computed(() =>
+    viewHistory.value
+      .map(id => getPublished(id))
+      .filter(Boolean)
+      .slice(0, 6)
   )
 
   const latestArticles = computed(() =>
@@ -441,9 +459,16 @@ export const useBlogStore = defineStore('blog', () => {
 
   function recordView(id) {
     const key = String(id)
-    if (viewedIds.has(key)) return
     const article = getArticle(id)
     if (!article || article.status === 'draft') return
+    const historyIndex = viewHistory.value.indexOf(key)
+    if (historyIndex > 0) viewHistory.value.splice(historyIndex, 1)
+    if (historyIndex !== 0) {
+      viewHistory.value.unshift(key)
+      if (viewHistory.value.length > 8) viewHistory.value.length = 8
+      persistHistory()
+    }
+    if (viewedIds.has(key)) return
     viewedIds.add(key)
     article.views = (article.views || 0) + 1
     persist()
@@ -482,6 +507,17 @@ export const useBlogStore = defineStore('blog', () => {
   function deleteComment(id) {
     comments.value = comments.value.filter(item => String(item.id) !== String(id))
     persistComments()
+  }
+
+  function clearViewHistory() {
+    viewHistory.value = []
+    persistHistory()
+  }
+
+  function randomPublished(excludeId) {
+    const pool = publishedArticles.value.filter(item => String(item.id) !== String(excludeId))
+    if (!pool.length) return null
+    return pool[Math.floor(Math.random() * pool.length)]
   }
 
   function exportData() {
@@ -532,6 +568,10 @@ export const useBlogStore = defineStore('blog', () => {
     comments,
     favorites,
     publishedArticles,
+    viewHistory,
+    recentlyViewed,
+    clearViewHistory,
+    randomPublished,
     latestArticles,
     popularArticles,
     categories,

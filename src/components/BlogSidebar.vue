@@ -1,12 +1,20 @@
 <script setup>
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useBlogStore } from '../stores/blog'
 import { formatCount, toneFor } from '../utils/format'
 
 const blog = useBlogStore()
+const router = useRouter()
 const maxCount = computed(() => Math.max(1, ...blog.categoryStats.map(item => item.count)))
 const topTags = computed(() => blog.tagStats.slice(0, 16))
 const totals = computed(() => blog.stats)
+
+function goRandom() {
+  const pick = blog.randomPublished()
+  if (!pick) return
+  router.push(`/article/${pick.id}`)
+}
 </script>
 
 <template>
@@ -71,6 +79,27 @@ const totals = computed(() => blog.stats)
         </li>
       </ol>
       <p v-else class="side-empty">还没有文章</p>
+    </section>
+
+    <section v-if="blog.recentlyViewed.length" class="panel side-card">
+      <div class="side-head">
+        <h3>最近浏览</h3>
+        <button class="clear-btn" type="button" @click="blog.clearViewHistory()">清空</button>
+      </div>
+      <ul class="history-list">
+        <li v-for="item in blog.recentlyViewed" :key="item.id">
+          <RouterLink :to="`/article/${item.id}`">{{ item.title }}</RouterLink>
+          <span>{{ item.category }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="blog.publishedArticles.length > 1" class="panel side-card random-card">
+      <button class="random-btn" type="button" @click="goRandom">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4.5" /><circle cx="8.6" cy="8.6" r="1.5" fill="currentColor" stroke="none" /><circle cx="15.4" cy="8.6" r="1.5" fill="currentColor" stroke="none" /><circle cx="8.6" cy="15.4" r="1.5" fill="currentColor" stroke="none" /><circle cx="15.4" cy="15.4" r="1.5" fill="currentColor" stroke="none" /></svg>
+        <span class="random-text"><strong>随便看看</strong><em>随机前往一篇往期文章</em></span>
+        <span class="random-arrow">→</span>
+      </button>
     </section>
   </aside>
 </template>
@@ -152,6 +181,45 @@ const totals = computed(() => blog.stats)
 .popular-main a { font-size: 14px; font-weight: 600; line-height: 1.55; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color 0.2s ease; }
 .popular-main a:hover { color: var(--accent-strong); }
 .popular-main span { font-size: 12px; color: var(--muted); }
+
+.clear-btn { border: 0; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.clear-btn:hover { color: var(--warm); }
+.history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.history-list li { display: flex; flex-direction: column; gap: 2px; }
+.history-list a {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s ease;
+}
+.history-list a:hover { color: var(--accent-strong); }
+.history-list span { font-size: 11.5px; color: var(--muted); }
+
+.random-card { padding: 14px; }
+.random-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.random-btn:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.random-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1; min-width: 0; }
+.random-text strong { font-family: var(--font-serif); font-size: 14.5px; font-weight: 800; }
+.random-text em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+.random-arrow { font-weight: 700; transition: transform 0.2s ease; }
+.random-btn:hover .random-arrow { transform: translateX(3px); }
 
 @media (max-width: 960px) {
   .sidebar { position: static; }

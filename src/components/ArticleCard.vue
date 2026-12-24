@@ -1,12 +1,13 @@
 <script setup>
 import { computed } from 'vue'
 import { useBlogStore } from '../stores/blog'
-import { formatCount, formatDate, toneFor } from '../utils/format'
+import { formatCount, formatDate, highlightKeyword, toneFor } from '../utils/format'
 import { readingTime } from '../utils/markdown'
 
 const props = defineProps({
   article: { type: Object, required: true },
-  compact: { type: Boolean, default: false }
+  compact: { type: Boolean, default: false },
+  keyword: { type: String, default: '' }
 })
 
 const blog = useBlogStore()
@@ -16,6 +17,8 @@ const minutes = computed(() => readingTime(props.article.content))
 const totalLikes = computed(() => blog.likeCount(props.article))
 const totalComments = computed(() => blog.commentCount(props.article.id))
 const tags = computed(() => (props.article.tags || []).slice(0, 3))
+const titleHtml = computed(() => highlightKeyword(props.article.title, props.keyword))
+const summaryHtml = computed(() => highlightKeyword(props.article.summary || '', props.keyword))
 </script>
 
 <template>
@@ -32,9 +35,9 @@ const tags = computed(() => (props.article.tags || []).slice(0, 3))
         置顶
       </div>
       <h2 class="title">
-        <RouterLink :to="`/article/${article.id}`">{{ article.title }}</RouterLink>
+        <RouterLink :to="`/article/${article.id}`"><span v-html="titleHtml"></span></RouterLink>
       </h2>
-      <p v-if="!compact && article.summary" class="summary">{{ article.summary }}</p>
+      <p v-if="!compact && article.summary" class="summary" v-html="summaryHtml"></p>
 
       <div class="meta">
         <span class="meta-item">

@@ -1,7 +1,7 @@
 /**
  * 轻量安全 Markdown 渲染器。
  * 不依赖第三方库：先转义全部 HTML，再生成受控标签，避免文章内容里的脚本被执行。
- * 支持：标题、段落、粗体、斜体、删除线、行内代码、代码块、引用、有序/无序列表、分隔线、链接。
+ * 支持：标题、段落、粗体、斜体、删除线、行内代码、代码块、引用、有序/无序列表、分隔线、链接、图片。
  */
 
 const ESCAPE_MAP = {
@@ -26,6 +26,7 @@ function renderInline(raw) {
   text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
   text = text.replace(/~~([^~]+)~~/g, '<del>$1</del>')
   text = text.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
+  text = text.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
   text = text.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
     '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
@@ -150,4 +151,12 @@ export function readingTime(raw) {
   const cjk = (text.match(/[\u4e00-\u9fa5]/g) || []).length
   const words = (text.replace(/[\u4e00-\u9fa5]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length
   return Math.max(1, Math.ceil(cjk / 320 + words / 200))
+}
+
+/** 统计正文字数：中文按字计，英文与数字按词计 */
+export function countWords(raw) {
+  const text = String(raw || '')
+  const cjk = (text.match(/[\u4e00-\u9fa5]/g) || []).length
+  const words = (text.replace(/[\u4e00-\u9fa5]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length
+  return cjk + words
 }
