@@ -1,4 +1,30 @@
+# Node.js 依赖
 node_modules/
+
+# 构建产物
 dist/
+
+# 构建缓存
+.vite/
+coverage/
+
+# IDE 配置
+.idea/
+.vscode/
+*.iml
+
+# 操作系统文件
 .DS_Store
-.env.local
+Thumbs.db
+Desktop.ini
+
+# 日志文件
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# 本地环境变量
+.env
+.env.*
+!.env.example
